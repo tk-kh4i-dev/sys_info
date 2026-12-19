@@ -1,11 +1,11 @@
-# Copyright (c) 2025-2026 tk-kh4i-dev. All rights reserved.
+# Copyright (c) 2025-2026 tk-kh4i-dev.
 
 """
-Copyright (c) 2025-2026 tk-kh4i-dev. All rights reserved.
+Copyright (c) 2025-2026 tk-kh4i-dev.
 
 Can be used for displaying the current system's information
 
-LICENSE: See details in 'LICENSE' in root directory
+LICENSE: See details in 'LICENSE' of the root directory
 """ 
 
 import os

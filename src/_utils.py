@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2026 tk-kh4i-dev. All rights reserved.
+# Copyright (c) 2025-2026 tk-kh4i-dev.
 # Get VRAM, and recently macOS dicts to identify System Model.
 
 import ctypes

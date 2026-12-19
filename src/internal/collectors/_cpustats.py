@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2026 tk-kh4i-dev. All rights reserved.
+# Copyright (c) 2025-2026 tk-kh4i-dev.
 
 import cpuinfo
 import ctypes
