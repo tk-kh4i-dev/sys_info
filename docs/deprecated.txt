@@ -1,0 +1,17 @@
+def is_external_shell():
+    try:
+        proc = psutil.Process(os.getppid())
+
+        shells = {"cmd.exe", "powershell.exe", "pwsh.exe", "windowsterminal.exe", "bash", "zsh", "sh", "fish"}
+        ides = {"code.exe", "pycharm64.exe", "devenv.exe"}
+
+        for parent in proc.parents():
+            parent_name = parent.name().lower()
+            if parent_name in ides:
+                return False
+            if parent_name in shells:
+                return True
+        
+        return False
+    except Exception:
+        return True

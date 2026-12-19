@@ -1,0 +1,6 @@
+py-cpuinfo>=9.0.0
+psutil==7.2.2; python_version <= '3.7'
+psutil>=7.2.2; python_version >= '3.8'
+colorama>=0.4.6
+pywin32>=305; python_version >= '3.6' and sys_platform == 'win32'
+pywin32<=305; python_version == '3.6' and sys_platform == 'win32'

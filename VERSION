@@ -1,0 +1,7 @@
+# Version of the utility
+2.21.1
+
+# Suffix - only change suffix of root package, display version is not affected
+-alpha
+
+!! Do NOT edit without precautions !!
