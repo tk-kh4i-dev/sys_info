@@ -1,0 +1,14 @@
+System hardware requirements:
+    - Intel Core 2 Duo E6300 / AMD Athlon 64 X2 3800+ or newer (just to execute, recommend newer hardware for smoother experience).
+    - At least 50 MB of available system memory.
+    - At least 140 MB of available storage.
+System software requirements (minimum) 64-bit only:
+    - Windows 7 Starter, Home Basic, Home Premium, Professional, Enterprise, Ultimate SP1 (Build 7601 or newer with UCRT patch via update KB2999226 and the Visual C++ 2015–2019 Redistributable (x64) runtimes) 
+    - Linux Kernel 2.6.13+ 
+    - macOS X 10.9 (Mavericks)
+
+If you want to enable Debug mode, add the --debug flag, for example 'sys_info.exe --debug', 
+although events with severity higher than 'INFO' will be automatically logged.
+
+### WARNING: This program is derived from a Python 3 equivalent. It is currently strictly experimental. We strongly recommend using the Python-based version instead (for the time being, and because it is regularly maintained). If you have obtanied a copy of this program's source code or the program itself, you may compile and/or run the output program with precautions and at your own costs. We are NOT responsible for any damages arising from the usage of the code or its output program. For more, see the MIT License.
+
