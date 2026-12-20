@@ -3,7 +3,6 @@
 
 import ctypes
 import platform
-from sys import exit
 import uuid
 
 system = platform.system()
