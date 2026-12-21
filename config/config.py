@@ -29,7 +29,6 @@ API_URL = "https://api.ipify.org"
 DEFAULT_HOST = "8.8.8.8"
 
 DEFAULT_PORT = 80
-FACTOR = 1000 # factor is 1000.0 by default
 
 # option to either measure and display network speed in bytes or bits per second
 USE_BITS_NET_SPEED = True

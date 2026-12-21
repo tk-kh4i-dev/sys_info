@@ -15,7 +15,6 @@ from config.config import (
     API_URL,
     DEFAULT_HOST,
     DEFAULT_PORT,
-    FACTOR,
     USE_BITS_NET_SPEED,
     UKNOWN_ERR
 )
@@ -124,7 +123,7 @@ def _net_speed(b_delta):
         speed = float(b_delta)
         units = ['B/s', 'KB/s', 'MB/s', 'GB/s', 'TB/s', 'PB/s', 'EB/s']
         
-    factor = FACTOR # factor is 1000.0 by default, configurable in config/config.py
+    factor = 1000 # factor is 1000.0 by default, not configurable in config/config.py
 
     for u in units:
         if speed < factor or u == units[-1]:
