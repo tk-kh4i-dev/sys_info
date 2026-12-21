@@ -38,7 +38,7 @@ import src.internal.collectors._netstats as _netst # network stats worker
 from src.internal.collectors._os_info import os_inf, PC_MODEL # display system OS information
 
 __version__ = "2.21.2"
-__suffix__ = "-alpha" # not affected by VERSION
+__suffix__ = "-stable" # not affected by VERSION
 
 # use alternate buffer on exit if system is Windows 10 Build 1511 and above
 if system == "Windows" and sys.getwindowsversion().major >= 10 and sys.getwindowsversion().build >= 10586:
