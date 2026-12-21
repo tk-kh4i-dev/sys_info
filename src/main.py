@@ -47,8 +47,6 @@ if system == "Windows" and sys.getwindowsversion().major >= 10 and sys.getwindow
 else:
     colorama.init(autoreset=True)
 
-net_start = psutil.net_io_counters()
-
 ANSI_ESC = re.compile(r'\x1b\[[0-9;]*[mK]')
 
 # left-align text and ignore non-printable ANSI escape sequences
