@@ -12,6 +12,9 @@ import platform
 PY_MIN_VER = (3, 6)
 LINUX_MIN_VER = (2, 6, 13)
 
+if getattr(sys, 'frozen', False):
+    sys.path.insert(0, os.path.dirname(sys.executable))
+
 # compatibility checks
 def compa_check():
     if "--skip-checks" in sys.argv[1:]:
