@@ -46,8 +46,13 @@ def ini_log(level: str = "INFO"):
     # c_format = logging.Formatter(
     #     fmt="[%(levelname)s] %(message)s"
     # )
+
+    if getattr(sys, 'frozen', False):
+        base_dir = pathlib.Path(sys.executable).parent
+    else:
+        base_dir = pathlib.Path(__file__).parent.parent.parent.parent
     
-    log_dir = pathlib.Path(__file__).parent.parent.parent.parent / "logs"
+    log_dir = base_dir / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
 
     log_file = str(log_dir / "app_debug.log")
@@ -71,6 +76,6 @@ def ini_log(level: str = "INFO"):
 
     sys.excepthook = handle_exceptions
     
-    r_logger.log(base_lvl, f"Current level: {str(level).upper()}. Usage: `python run.py`. To enable debug mode, add `--debug`.")
+    r_logger.log(base_lvl, f"Current level: {str(level).upper()}. Usage: `python run.py`. To enable debug mode, add `--debug`. If it's distributed as a binary, ignore it.")
 
 r_logger = logging.getLogger() # Root logger for the entire utility.
