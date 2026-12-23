@@ -275,8 +275,8 @@ def get_gpu_stats():
 
             try:
                total_vram_macos = int(output.strip()) / (1024**3)
-            except Exception:
-               pass
+            except (ValueError, TypeError):
+                r_logger.error("Error getting VRAM stats on macOS: %s", e)
 
             gpu_loads_macos = 0.0
             try:
@@ -342,7 +342,7 @@ def get_gpu_stats():
                             used_vram_nvidia_linux = float(parts[1]) / 1024.0
                             total_vram_nvidia_linux = float(parts[2]) / 1024.0
 
-                        infostat.append((gpu_load_nvidia_linux, used_vram_nvidia_linux, total_vram_nvidia_linux))
+                            infostat.append((gpu_load_nvidia_linux, used_vram_nvidia_linux, total_vram_nvidia_linux))
                         
                     _nvidia = True
                 except Exception:
@@ -364,8 +364,8 @@ def get_gpu_stats():
                                 try:
                                     with open(gpu_load_linux_file, "r") as f:
                                         gpu_load_intelamd_linux = float(f.read().strip())
-                                except Exception:
-                                    pass
+                                except (OSError, ValueError) as e:
+                                    r_logger.error("Failed to open GPU Load file for %s: %s", device_dir, e)
 
                             total_vram_linux_file = os.path.join(device_dir, "mem_info_vram_total")
                             used_vram_linux_file = os.path.join(device_dir, "mem_info_vram_used")
@@ -380,10 +380,10 @@ def get_gpu_stats():
                                         
                                     with open(used_vram_linux_file, "r") as f:
                                         used_vram_intelamd_linux = float(f.read().strip()) / (1024**3)
-                                except Exception:
-                                    pass
+                                except (OSError, ValueError) as e:
+                                    r_logger.error("Failed to open VRAM Usage file for %s: %s", device_dir, e)
 
-                        infostat.append((gpu_load_intelamd_linux, used_vram_intelamd_linux, total_vram_intelamd_linux))
+                            infostat.append((gpu_load_intelamd_linux, used_vram_intelamd_linux, total_vram_intelamd_linux))
         except Exception as e:
             r_logger.error("Failed to retrieve GPU statistic info for Linux system: %s", e)
 

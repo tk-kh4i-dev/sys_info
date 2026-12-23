@@ -28,10 +28,7 @@ def os_inf():
         
             product_name, _ = winreg.QueryValueEx(key, "ProductName")
 
-            if sys.getwindowsversion().major < 10:
-                display_ver = ""
-                nt_str, _ = winreg.QueryValueEx(key, "CurrentVersion") 
-            elif sys.getwindowsversion().major >= 10:
+            if sys.getwindowsversion().major >= 10:
                 try:
                     display_ver, _ = winreg.QueryValueEx(key, "DisplayVersion")
                 except FileNotFoundError:
@@ -43,6 +40,9 @@ def os_inf():
                 nt_major, _ = winreg.QueryValueEx(key, "CurrentMajorVersionNumber")
                 nt_minor, _ = winreg.QueryValueEx(key, "CurrentMinorVersionNumber")
                 nt_str = f"{nt_major}.{nt_minor}"
+            elif sys.getwindowsversion().major < 10:
+                display_ver = ""
+                nt_str, _ = winreg.QueryValueEx(key, "CurrentVersion") 
             
             build_str, _ = winreg.QueryValueEx(key, "CurrentBuildNumber")
             build_clean = "".join(filter(str.isdigit, str(build_str))) # only accept the string if the string is all digits, which make up the build number, e.g. '26100'.

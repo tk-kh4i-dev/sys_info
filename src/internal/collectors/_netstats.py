@@ -94,7 +94,7 @@ def _pvt_ip():
                 target_host = DEFAULT_HOST
                 s.connect((target_host, DEFAULT_PORT))
                 return s.getsockname()[0]
-    except Exception as e:
+    except OSError as e:
         r_logger.warning("Failed to resolve IP (private): %s", e)
         return NETFAIL
 

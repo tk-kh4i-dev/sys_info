@@ -290,10 +290,8 @@ def main():
         _debug_logger.ini_log()
 
     if os.name == 'nt':
-        try:
-            os.system('')
-        except Exception:
-            pass
+        os.system('')
+       
 
     # for dramatic effects
     if is_debug:

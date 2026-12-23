@@ -16,20 +16,50 @@ if system == "Windows":
 
 INFO = cpuinfo.get_cpu_info()
 
-def get_mac_cpu_name():
-    if system == "Darwin":
+def _get_cpu_name():
+    if system == "Windows":
+        try:
+            import winreg
+            
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+                name, _ = winreg.QueryValueEx(key, "ProcessorNameString")
+                if name and name.strip():
+                    return name.strip()
+        except OSError as e:
+            r_logger.error("Failed to get CPU name from registry: %s", e)
+
+    elif system == "Darwin":
         try:
             cmd = ["sysctl", "-n", "machdep.cpu.brand_string"]
             output = subprocess.check_output(cmd, universal_newlines=True, stderr=subprocess.DEVNULL).strip()
-            return output
+            if output:
+                return output
         except (subprocess.SubprocessError, OSError) as e:
             r_logger.error("Failed to get CPU name: %s", e)
-            return "Unknown CPU"
 
-if system == "Darwin":
-    CPU_NAME = get_mac_cpu_name()
-else:
-    CPU_NAME = INFO.get("brand_raw", "Unknown CPU")
+    elif system == "Linux":
+        try:
+            with open("/proc/cpuinfo", "r", encoding="utf-8", errors="ignore") as f:
+                fallback = None
+
+                for line in f:
+                    if ":" not in line:
+                        continue
+
+                    key, val = (part.strip() for part in line.split(":", 1))
+
+                    if key == "model name" and val:
+                        return val
+                    if fallback is None and key in ("Hardware", "Model", "Processor") and val:
+                        fallback = val
+                if fallback:
+                    return fallback
+        except OSError as e:
+            r_logger.error("Failed to read /proc/cpuinfo: %s", e)
+
+    return platform.processor().strip() or "Unknown CPU"
+
+CPU_NAME = _get_cpu_name()
 
 class _pdh_fmt_counter(ctypes.Structure):
     """PDH Format Counter helper for CpuState."""

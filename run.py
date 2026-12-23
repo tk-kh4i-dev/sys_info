@@ -150,7 +150,7 @@ if ver_file.exists() and main_eng.exists():
             else:
                 lines.insert(3, f'__version__ = "{current_ver}"')
 
-        main_eng.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            main_eng.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         expected_name = f"sys_info_{current_ver}{suffix}"
 
