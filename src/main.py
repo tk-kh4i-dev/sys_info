@@ -32,9 +32,10 @@ from config.config import (
 import src.internal.debug._debug_logger as _debug_logger # debug framework
 from src.internal.debug._debug_logger import r_logger
 from src.internal.collectors._cpustats import CPU_NAME, _cpu_clock # active cpu clock
-from src.internal.collectors._gpustats import GPU_LIST, get_gpu_stats # retrieve system's GPU info such as name and resource usage
+from src.internal.collectors._gpustats import GPU_LIST, gexposed, start_gmonitor # retrieve system's GPU info such as name and resource usage
 import src.internal.collectors._ramspecs as _ramspecs # list ram modules and their specs
 import src.internal.collectors._netstats as _netst # network stats worker
+from src.internal.collectors._netstats import start_net_monitor
 from src.internal.collectors._os_info import os_inf, PC_MODEL # display system OS information
 
 __version__ = "2.21.2"
@@ -168,11 +169,13 @@ def main_UI():
 
     # GPU Info
     print("├" + "─" * UI_WIDTH + "┤")
-    gpu_stats = get_gpu_stats()
+    gpu_stats = gexposed()
 
     for idx, gpu_name in enumerate(GPU_LIST):
         if idx < len(gpu_stats):
             cur_stat = gpu_stats[idx]
+        else:
+            cur_stat = (0, 0.0, 0.0)
 
         while isinstance(cur_stat, (tuple, list)) and len(cur_stat) == 1 and isinstance(cur_stat[0], (tuple, list)):
             cur_stat = cur_stat[0]
@@ -297,13 +300,12 @@ def main():
     if is_debug:
         r_logger.debug("[!] Starting ...")
         r_logger.debug("Initializing collectors ...")
-        r_logger.debug("Starting network monitor ...")
-        from src.internal.collectors._netstats import start_net_monitor
         start_net_monitor()
+        start_gmonitor()
         r_logger.debug("Startup completed.")
     else:
-        from src.internal.collectors._netstats import start_net_monitor
         start_net_monitor()
+        start_gmonitor()
 
     try:
         print("\033[?1049h\033[H\033[?25l", end="", flush=True)

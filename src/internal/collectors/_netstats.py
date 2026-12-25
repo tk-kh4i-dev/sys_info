@@ -165,7 +165,7 @@ def _worker():
         time.sleep(1)
 
 def start_net_monitor():
-    t = threading.Thread(target=_worker, name="netdae", daemon=True)
+    t = threading.Thread(target=_worker, name="netdae_1", daemon=True)
     t.start()
 
 def exposed():

@@ -1,6 +1,5 @@
 # Copyright (c) 2025-2026 tk-kh4i-dev.
 
-import cpuinfo
 import ctypes
 import platform
 import psutil
@@ -8,13 +7,12 @@ import re
 import subprocess
 
 from src.internal.debug._debug_logger import r_logger # debug framework
+from src._utils import pdh_fmt_counter
 
 system = platform.system()
 
 if system == "Windows":
     from ctypes import wintypes
-
-INFO = cpuinfo.get_cpu_info()
 
 def _get_cpu_name():
     if system == "Windows":
@@ -50,8 +48,10 @@ def _get_cpu_name():
 
                     if key == "model name" and val:
                         return val
+                    
                     if fallback is None and key in ("Hardware", "Model", "Processor") and val:
                         fallback = val
+
                 if fallback:
                     return fallback
         except OSError as e:
@@ -60,14 +60,6 @@ def _get_cpu_name():
     return platform.processor().strip() or "Unknown CPU"
 
 CPU_NAME = _get_cpu_name()
-
-class _pdh_fmt_counter(ctypes.Structure):
-    """PDH Format Counter helper for CpuState."""
-    if system == "Windows":
-        _fields_ = [
-            ("c_status", wintypes.DWORD),
-            ("double_value", wintypes.DOUBLE)
-        ]
 
 class CpuState():
     """Foundation block for active CPU speed. Windows-only."""
@@ -100,7 +92,7 @@ class CpuState():
             wintypes.HANDLE,
             wintypes.DWORD,
             ctypes.POINTER(wintypes.DWORD),
-            ctypes.POINTER(_pdh_fmt_counter)
+            ctypes.POINTER(pdh_fmt_counter)
         ]
         _get_fmt_value.restype = wintypes.LONG
 
@@ -138,7 +130,7 @@ class CpuState():
             if self._collect_data(self.query) != 0:
                 return self._placeholder
 
-            counter_value = _pdh_fmt_counter()
+            counter_value = pdh_fmt_counter()
 
             status = self._get_fmt_value(self.counter, 0x00000200, None, ctypes.byref(counter_value))
 

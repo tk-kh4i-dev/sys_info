@@ -4,6 +4,8 @@ import ctypes
 import os
 import platform
 import subprocess
+import threading
+import time
 from typing import Any, Sequence, Union
 
 system = platform.system()
@@ -13,24 +15,96 @@ if system == "Windows":
 
 # local modules
 from config.config import UKNOWN_ERR
-from src._utils import GUID, DXGI_Adapter_Desc1, DXGI_QUERY_VMEM_INF
+from src._utils import GUID, DXGI_Adapter_Desc1, DXGI_QUERY_VMEM_INF, pdh_fmt_item_w
 from src.internal.debug._debug_logger import r_logger # debug framework
+
+DXGI_AFS = 0x2
+_PDH_FMT_DOUBLE = 0x00000200
+_PDH_MORE_DATA =  0x800007D2
+
+# virtual table - DO NOT MODIFY
+def call_vtable(obj: Union[ctypes.c_void_p, int], index: int, argtypes: Sequence[Any], *args: Any):
+    v_table = ctypes.cast(obj, ctypes.POINTER(ctypes.c_void_p))[0]
+    func_ptr = ctypes.cast(v_table, ctypes.POINTER(ctypes.c_void_p))[index]
+    proto = ctypes.WINFUNCTYPE(argtypes[0], ctypes.c_void_p, *argtypes[1:])
+    return proto(func_ptr)(obj, *args)
+
+def _dxgi_adapter():
+    dxgi_adapters = []
+
+    if system != "Windows":
+        return dxgi_adapters
+
+    try:
+        _dxgi = ctypes.windll.dxgi
+        IID_IDXGIFactory1 = GUID("{770aae78-f26f-4dba-a829-253c83d1b387}")
+        factory = ctypes.c_void_p()
+
+        if _dxgi.CreateDXGIFactory1(ctypes.byref(IID_IDXGIFactory1), ctypes.byref(factory)) != 0:
+            return dxgi_adapters
+
+        try:
+            adapter_idx = 0
+
+            while True:
+                adapter1 = ctypes.c_void_p()
+                hr = call_vtable(factory, 12, [wintypes.HRESULT, wintypes.UINT, ctypes.c_void_p], adapter_idx, ctypes.byref(adapter1))
+                if hr != 0:
+                    break
+
+                try:
+                    desc1 = DXGI_Adapter_Desc1()
+                    hr_desc = call_vtable(adapter1, 10, [wintypes.HRESULT, ctypes.c_void_p], ctypes.byref(desc1))
+                    is_softw = (desc1.VendorId == 0x1414) or bool(desc1.Flags & DXGI_AFS)
+
+                    if hr_desc == 0 and not is_softw:
+                        gpu_name = str(desc1.Description).rstrip("\x00").strip()
+
+                        if gpu_name:
+                            Hhigh = desc1.AdapterLuid.HighPart & 0xFFFFFFFF
+                            Lhigh = desc1.AdapterLuid.LowPart & 0xFFFFFFFF
+
+                            dedi_gb = float(desc1.DedicatedVideoMemory) / (1024 ** 3)
+                            shar_gb = float(desc1.SharedSystemMemory) / (1024 ** 3)
+                            total_gb = dedi_gb if dedi_gb >= 1.5 else (dedi_gb + shar_gb)
+
+                            dxgi_adapters.append({
+                                "name": gpu_name,
+                                "total": total_gb,
+                                "phys_id": adapter_idx,
+                                "luid_key": f"luid_0x{Hhigh:08x}_0x{Lhigh:08x}",
+                            })
+                finally:
+                    call_vtable(adapter1, 2, [wintypes.ULONG])
+
+                adapter_idx += 1
+        finally:
+            call_vtable(factory, 2, [wintypes.ULONG])
+    except Exception as e:
+        r_logger.error("Failed to enumerate DXGI adapter(s): %s", e)
+
+    return dxgi_adapters
+
+_DXGI_ADAPTERS = _dxgi_adapter() if system == "Windows" else []
 
 # define how to get gpu info
 def gpu_info():
     """Defines how to get the GPU name."""
     try:
         if system == 'Windows':
-            cmd = ["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name"]
-            output = subprocess.check_output(cmd, universal_newlines=True, stderr=subprocess.DEVNULL)
-            gpu_names_win = []
+            if _DXGI_ADAPTERS:
+                return [adapter["name"] for adapter in _DXGI_ADAPTERS]
+            else:
+                cmd = ["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name"]
+                output = subprocess.check_output(cmd, universal_newlines=True, stderr=subprocess.DEVNULL)
+                gpu_names_win = []
 
-            for line in output.splitlines():
-                gpu_win_out = line.strip()
-                if gpu_win_out:
-                    gpu_names_win.append(gpu_win_out)
+                for line in output.splitlines():
+                    gpu_win_out = line.strip()
+                    if gpu_win_out:
+                        gpu_names_win.append(gpu_win_out)
 
-            return gpu_names_win if gpu_names_win else [UKNOWN_ERR]
+                return gpu_names_win if gpu_names_win else [UKNOWN_ERR]
         
         elif system == 'Darwin':
             cmd = ["system_profiler", "SPDisplaysDataType"]
@@ -84,13 +158,6 @@ def gpu_info():
     return [UKNOWN_ERR]
 
 GPU_LIST = gpu_info() # global variable for easier implementation downstream
-
-# virtual table - DO NOT MODIFY
-def call_vtable(obj: Union[ctypes.c_void_p, int], index: int, argtypes: Sequence[Any], *args: Any):
-    v_table = ctypes.cast(obj, ctypes.POINTER(ctypes.c_void_p))[0]
-    func_ptr = ctypes.cast(v_table, ctypes.POINTER(ctypes.c_void_p))[index]
-    proto = ctypes.WINFUNCTYPE(argtypes[0], ctypes.c_void_p, *argtypes[1:])
-    return proto(func_ptr)(obj, *args)
 
 def _dxgi_vram_usage():
     """Get VRAM usage using DXGI, Windows-only."""
@@ -275,7 +342,7 @@ def get_gpu_stats():
 
             try:
                total_vram_macos = int(output.strip()) / (1024**3)
-            except (ValueError, TypeError):
+            except (ValueError, TypeError) as e:
                 r_logger.error("Error getting VRAM stats on macOS: %s", e)
 
             gpu_loads_macos = 0.0
@@ -392,3 +459,197 @@ def get_gpu_stats():
         infostat.append((0, 0.0, 0.0))
 
     return infostat # fallback return
+
+class _gpu_pdh_reader:
+    """LUID-matched GPU utilization and VRAM poller via PDH (Windows 10 1709+)."""
+    if system == "Windows":
+        def __init__(self, adapters):
+            self.adapters = adapters
+            self.query = wintypes.HANDLE()
+            self.eng_counter = wintypes.HANDLE()
+            self.dedi_counter = wintypes.HANDLE()
+            self.shar_counter = wintypes.HANDLE()
+            self.pdh = ctypes.windll.pdh
+
+            self.ready = False
+
+            self.pdh.PdhOpenQueryW.argtypes = [
+                wintypes.LPCWSTR,
+                ctypes.c_void_p,
+                ctypes.POINTER(wintypes.HANDLE)
+            ]
+            self.pdh.PdhOpenQueryW.restype = wintypes.LONG
+
+            self.pdh.PdhAddEnglishCounterW.argtypes = [
+                wintypes.HANDLE, 
+                wintypes.LPCWSTR, 
+                ctypes.c_void_p, 
+                ctypes.POINTER(wintypes.HANDLE)
+            ]
+            self.pdh.PdhAddEnglishCounterW.restype = wintypes.LONG
+
+            self.pdh.PdhCollectQueryData.argtypes = [wintypes.HANDLE]
+            self.pdh.PdhCollectQueryData.restype = wintypes.LONG
+
+            self.pdh.PdhGetFormattedCounterArrayW.argtypes = [
+                wintypes.HANDLE, wintypes.DWORD,
+                ctypes.POINTER(wintypes.DWORD), 
+                ctypes.POINTER(wintypes.DWORD),
+                ctypes.c_void_p,
+            ]
+            self.pdh.PdhGetFormattedCounterArrayW.restype = wintypes.LONG
+
+            self.pdh.PdhCloseQuery.argtypes = [wintypes.HANDLE]
+            self.pdh.PdhCloseQuery.restype = wintypes.LONG
+
+            try:
+                if self.pdh.PdhOpenQueryW(None, 0, ctypes.byref(self.query)) != 0:
+                    return
+
+                eng_status = self.pdh.PdhAddEnglishCounterW(self.query, r"\GPU Engine(*)\Utilization Percentage", 0, ctypes.byref(self.eng_counter))
+                if eng_status != 0:
+                    self.close()
+                    return
+
+                self.has_dedi_counter = self.pdh.PdhAddEnglishCounterW(self.query, r"\GPU Adapter Memory(*)\Dedicated Usage", 0, ctypes.byref(self.dedi_counter)) == 0
+                self.has_shar_counter = self.pdh.PdhAddEnglishCounterW(self.query, r"\GPU Adapter Memory(*)\Shared Usage", 0, ctypes.byref(self.shar_counter)) == 0
+
+                self.pdh.PdhCollectQueryData(self.query)
+
+                self.ready = True
+            except Exception as e:
+                r_logger.error("Failed to start GPU's PDH counter(s): %s", e)
+                self.close()
+
+        def close(self):
+            if self.query:
+                try:
+                    self.pdh.PdhCloseQuery(self.query)
+                except Exception as e:
+                    r_logger.warning("Failed to close GPU's PDH query: %s", e)
+
+                self.query = wintypes.HANDLE()
+            self.ready = False
+
+        def read_counter_array(self, counter_h):
+            buf_size = wintypes.DWORD(0)
+            itemcount = wintypes.DWORD(0)
+            status = self.pdh.PdhGetFormattedCounterArrayW(counter_h, _PDH_FMT_DOUBLE, ctypes.byref(buf_size), ctypes.byref(itemcount), None)
+
+            if (status & 0xFFFFFFFF) != _PDH_MORE_DATA or buf_size.value == 0:
+                return []
+
+            counter_buf = ctypes.create_string_buffer(buf_size.value)
+            status = self.pdh.PdhGetFormattedCounterArrayW(counter_h, _PDH_FMT_DOUBLE, ctypes.byref(buf_size), ctypes.byref(itemcount), counter_buf)
+            if status != 0:
+                return []
+
+            fmt_counter_items = ctypes.cast(counter_buf, ctypes.POINTER(pdh_fmt_item_w))
+
+            return [
+                ((fmt_counter_items[idx].instance_name or "").lower(), 
+                 fmt_counter_items[idx].formatted_value.double_value)
+                for idx in range(itemcount.value)
+                if fmt_counter_items[idx].formatted_value.c_status == 0
+                and fmt_counter_items[idx].formatted_value.double_value >= 0
+            ]
+
+        def samples(self):
+            if not self.ready or self.pdh.PdhCollectQueryData(self.query) != 0:
+                return None
+
+            eng_samples = self.read_counter_array(self.eng_counter)
+            if self.has_dedi_counter:
+                dedi_samples = self.read_counter_array(self.dedi_counter)
+            else: dedi_samples = []
+            if self.has_shar_counter:
+                shar_samples = self.read_counter_array(self.shar_counter)
+            else: shar_samples = []
+
+            gpu_metrics = []
+            for adapter in self.adapters:
+                luid_key = adapter["luid_key"]
+                util_by_eng = {}
+                for instance_name, util_percent in eng_samples:
+                    if luid_key in instance_name and util_percent > 0:
+                        name_tokens = instance_name.split("_")
+                        for token_idx in range(len(name_tokens) - 1):
+                            if name_tokens[token_idx] == "eng":
+                                eng_id = name_tokens[token_idx + 1]
+                                util_by_eng[eng_id] = (util_by_eng.get(eng_id, 0.0) + util_percent)
+                                break
+
+                if util_by_eng:
+                    peak_util = min(100.0, max(util_by_eng.values()))
+                else: peak_util = 0.0
+
+                dedi_bytes_used = sum(bytes_used for instance_name, bytes_used in dedi_samples if luid_key in instance_name)
+                shar_bytes_used = sum(bytes_used for instance_name, bytes_used in shar_samples if luid_key in instance_name)
+
+                used_gib = (dedi_bytes_used + shar_bytes_used) / (1024**3)
+                gpu_metrics.append((peak_util, used_gib, adapter["total"]))
+
+            return gpu_metrics
+        
+_glock = threading.Lock()
+_gmon_started = False
+
+_GPU_STATS = [
+    (0, 0.0, _DXGI_ADAPTERS[idx]["total"] if idx < len(_DXGI_ADAPTERS) else 0.0)
+    for idx in range(len(GPU_LIST))
+]
+
+def _gworker():
+    pdh_reader = None
+    COM_initd = False
+
+    try:
+        if system == "Windows":
+            if _DXGI_ADAPTERS:
+                pdh_reader = _gpu_pdh_reader(_DXGI_ADAPTERS)
+
+            if not (pdh_reader and pdh_reader.ready):
+                import pythoncom
+                pythoncom.CoInitialize()
+                COM_initd = True
+
+        while True:
+            try:
+                if pdh_reader and pdh_reader.ready:
+                    gpu_metrics = pdh_reader.samples()
+                else: gpu_metrics = None
+
+                if gpu_metrics is None:
+                    gpu_metrics = get_gpu_stats()
+
+                with _glock:
+                    _GPU_STATS[:] = gpu_metrics
+            except Exception as e:
+                r_logger.error("GPU monitor tick failed: %s", e)
+
+            time.sleep(1)
+    finally:
+        if pdh_reader:
+            pdh_reader.close()
+
+        if COM_initd:
+            try:
+                import pythoncom
+                pythoncom.CoUninitialize()
+            except Exception as e:
+                r_logger.warning("Failed to uninitialize COM: %s", e)
+
+def start_gmonitor():
+    global _gmon_started
+
+    if _gmon_started:
+        return
+
+    _gmon_started = True
+
+    t = threading.Thread(target=_gworker, name="gpudae_2", daemon=True)
+    t.start()
+
+def gexposed():
+    with _glock:
+        return list(_GPU_STATS)

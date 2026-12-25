@@ -34,10 +34,7 @@ class GUID(ctypes.Structure):
 class _LUID(ctypes.Structure):
     """Defines how to get a GPU's LUID."""
     if system == "Windows":
-        _fields_ = [
-            ("LowPart", wintypes.DWORD),
-            ("HighPart", wintypes.LONG)
-        ]
+        _fields_ = [("LowPart", wintypes.DWORD), ("HighPart", wintypes.LONG)]
 
 class DXGI_Adapter_Desc1(ctypes.Structure):
     """Get the description of the GPU adapter using DXGI."""
@@ -64,7 +61,15 @@ class DXGI_QUERY_VMEM_INF(ctypes.Structure):
             ("AvailableForReservation", ctypes.c_uint64),
             ("CurrentReservation", ctypes.c_uint64)
         ]
+
+class pdh_fmt_counter(ctypes.Structure):
+    """PDH Format Counter helper."""
+    if system == "Windows":
+        _fields_ = [("c_status", wintypes.DWORD), ("double_value", wintypes.DOUBLE)]
         
+class pdh_fmt_item_w(ctypes.Structure):
+    if system == "Windows":
+        _fields_ = [("instance_name", wintypes.LPWSTR), ("formatted_value", pdh_fmt_counter)]
 
 ## ---- APPLE ---- ##
 
