@@ -31,6 +31,5 @@ Thumbs.db
 run.build/
 run.dist/
 run.onefile-build/
-run.standalone-build/
 run.exe
 run.spec
