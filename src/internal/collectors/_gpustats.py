@@ -529,6 +529,7 @@ class _gpu_pdh_reader:
                     r_logger.warning("Failed to close GPU's PDH query: %s", e)
 
                 self.query = wintypes.HANDLE()
+                
             self.ready = False
 
         def read_counter_array(self, counter_h):
@@ -559,9 +560,11 @@ class _gpu_pdh_reader:
                 return None
 
             eng_samples = self.read_counter_array(self.eng_counter)
+
             if self.has_dedi_counter:
                 dedi_samples = self.read_counter_array(self.dedi_counter)
             else: dedi_samples = []
+
             if self.has_shar_counter:
                 shar_samples = self.read_counter_array(self.shar_counter)
             else: shar_samples = []
@@ -570,6 +573,7 @@ class _gpu_pdh_reader:
             for adapter in self.adapters:
                 luid_key = adapter["luid_key"]
                 util_by_eng = {}
+
                 for instance_name, util_percent in eng_samples:
                     if luid_key in instance_name and util_percent > 0:
                         name_tokens = instance_name.split("_")
@@ -612,11 +616,9 @@ def _gworker():
                 try:
                     import pythoncom
                     pythoncom.CoInitialize()
+                    COM_initd = True
                 except Exception as e:
                     r_logger.warning("Failed to initialize COM: %s", e)
-                    COM_initd = False
-                      
-                COM_initd = True
 
         while True:
             try:
@@ -643,6 +645,8 @@ def _gworker():
                 pythoncom.CoUninitialize()
             except Exception as e:
                 r_logger.warning("Failed to uninitialize COM: %s", e)
+            finally:
+                COM_initd = False
 
 def start_gmonitor():
     global _gmon_started
