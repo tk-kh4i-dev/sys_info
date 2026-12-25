@@ -16,8 +16,6 @@ src/internal/debug/__pycache__/
 logs/
 *.log
 
-test/
-
 .vscode/
 .idea/
 
