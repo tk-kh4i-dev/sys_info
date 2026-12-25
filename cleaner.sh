@@ -51,29 +51,36 @@ LOG_ERR=0
 
 # --- Cache Cleanup ---
 if [ "$MODE" != "logs" ]; then
-    echo "Cleaning caches inside 'src/'..."
+    echo "Cleaning caches inside 'src/' and 'config/'..."
 
-    if [ -d "src" ]; then
-        find src -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null
+    TARGETS=()
+    [ -d "src" ] && TARGETS+=("src")
+    [ -d "config" ] && TARGETS+=("config")
 
-        REMAINING=$(find src -type d -name "__pycache__" 2>/dev/null)
+    if [ ${#TARGETS[@]} -gt 0 ]; then
+        find "${TARGETS[@]}" -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null
+
+        REMAINING=$(find "${TARGETS[@]}" -type d -name "__pycache__" 2>/dev/null)
 
         if [ -n "$REMAINING" ]; then
             echo "Standard deletion failed partially, attempting fallback ..."
 
             python3 -c "
 import pathlib, shutil
-for p in pathlib.Path('src').rglob('__pycache__'):
-    if p.is_dir():
-        try:
-            shutil.rmtree(p, ignore_errors=True)
-            print(f'Fallback removed: {p}')
-        except Exception as e:
-            print(f'Fallback failed to remove {p}: {e}')
+for target in ('src', 'config'):
+    base = pathlib.Path(target)
+    if base.is_dir():
+        for p in base.rglob('__pycache__'):
+            if p.is_dir():
+                try:
+                    shutil.rmtree(p, ignore_errors=True)
+                    print(f'Fallback removed: {p}')
+                except Exception as e:
+                    print(f'Fallback failed to remove {p}: {e}')
 "
         fi
 
-        FINAL=$(find src -type d -name "__pycache__" 2>/dev/null)
+        FINAL=$(find "${TARGETS[@]}" -type d -name "__pycache__" 2>/dev/null)
 
         if [ -n "$FINAL" ]; then
             echo "[ERROR] Could not delete SOME cache folders. Please check and ensure no processes are utilizing cache."

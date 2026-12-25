@@ -57,8 +57,6 @@ for term in x-terminal-emulator gnome-terminal konsole xfce4-terminal kitty alac
     fi
 done
 
-# 7. Headless fallback: Log cleanly to XDG state directory
-LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
-mkdir -p "$LOG_DIR"
-echo "[WARN] No GUI terminal found. Running headless; logging to $LOG_DIR/fallback.log" >&2
-"$PY_CMD" "$SCRIPT" > "$LOG_DIR/bootstrapper.log" 2>&1 &
+# 7. Fail cleanly if no GUI terminal is found
+echo "[ERROR] No supported GUI terminal emulator was found." >&2
+exit 1

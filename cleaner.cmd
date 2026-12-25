@@ -28,13 +28,21 @@ set "LOG_ERR=0"
 
 if "%MODE%"=="logs" goto :clear_logs
 
-echo Cleaning caches inside `src/`...
+echo Cleaning caches inside `src/` and `config/`...
 
-for /d /r "src" %%d in (__pycache__) do (
-    if exist "%%d" (
-        call :delete_folder "%%d" "cache" CACHE_ERR
+for %%t in ("src" "config") do (
+    if exist "%%~t\" (
+        pushd "%%~t"
+        for /d /r %%d in (__pycache__) do (
+            if exist "%%d" (
+                call :delete_folder "%%d" "cache" CACHE_ERR
+            )
+        )
+        popd
     )
 )
+
+
 
 if "%CACHE_ERR%"=="0" (
     echo Caches were deleted successfully.
