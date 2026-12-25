@@ -609,8 +609,13 @@ def _gworker():
                 pdh_reader = _gpu_pdh_reader(_DXGI_ADAPTERS)
 
             if not (pdh_reader and pdh_reader.ready):
-                import pythoncom
-                pythoncom.CoInitialize()
+                try:
+                    import pythoncom
+                    pythoncom.CoInitialize()
+                except Exception as e:
+                    r_logger.warning("Failed to initialize COM: %s", e)
+                    COM_initd = False
+                      
                 COM_initd = True
 
         while True:
