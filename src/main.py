@@ -313,7 +313,8 @@ def main():
             main_UI() # the main UI loop runs here in main
             time.sleep(1) # refresh the loop every 1 second
     except KeyboardInterrupt:
-        r_logger.info("Process terminated. Exit code: %s.", 0)
+        if is_debug:
+            r_logger.debug("Process terminated. Exit code: 0.")
         sys.exit(0)
     finally:
         print("\033[?25h\033[?1049l", end="", flush=True)
