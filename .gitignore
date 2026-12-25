@@ -33,3 +33,4 @@ run.dist/
 run.onefile-build/
 run.standalone-build/
 run.exe
+run.spec
