@@ -76,6 +76,6 @@ def ini_log(level: str = "INFO"):
 
     sys.excepthook = handle_exceptions
     
-    r_logger.log(base_lvl, f"Current level: {str(level).upper()}. Usage: `python run.py`. To enable debug mode, add `--debug`. If it's distributed as a binary, ignore it.")
+    r_logger.log(base_lvl, "Current level: %s. Usage: `python run.py`. To enable debug mode, add `--debug`. If it's distributed as a binary, ignore it.", str(level).upper())
 
 r_logger = logging.getLogger() # Root logger for the entire utility.

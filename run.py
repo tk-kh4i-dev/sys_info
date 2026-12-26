@@ -15,66 +15,59 @@ LINUX_MIN_VER = (2, 6, 13)
 if getattr(sys, 'frozen', False):
     sys.path.insert(0, os.path.dirname(sys.executable))
 
+def _fwait(err_msg: str):
+    print("ERROR: {}".format(err_msg))
+
+    print("Press Ctrl+C to exit ...")
+    sys.stdout.flush()
+
+    import time
+    try:
+        while True:
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        raise SystemExit(1)
+
 # compatibility checks
 def compa_check():
     if "--skip-checks" in sys.argv[1:]:
         return
 
     if struct.calcsize("P") * 8 != 64:
-        print("ERROR: This utility must be executed on a 64-bit Python installation")
-        print("Press Ctrl + C to exit ...")
-        if KeyboardInterrupt:
-            raise SystemExit(1)
+        _fwait("This utility must be executed on a 64-bit Python installation")
         
     if sys.version_info < PY_MIN_VER:
-        print("ERROR: This utility must be executed using at least Python 3.6")
-        print("Press Ctrl + C to exit ...")
-        if KeyboardInterrupt:
-            raise SystemExit(1)
+        _fwait("This utility must be executed using at least Python 3.6")
 
     system = os.name
     system1 = sys.platform
+    machine = platform.machine()
 
     if system == 'nt':
         winver = sys.getwindowsversion()
 
         if winver.major < 6 or (winver.major == 6 and winver.minor < 1):
-            print("ERROR: OSes older than Windows 7 SP1 or Windows Server 2008 R2 is not supported.")
-            print("Press Ctrl + C to exit ...")
-            if KeyboardInterrupt:
-                raise SystemExit(1)
+            _fwait("OSes older than Windows 7 SP1 or Windows Server 2008 R2 is not supported.")
 
         win64 = os.environ.get('PROCESSOR_ARCHITECTURE', '').endswith('64') or \
                 os.environ.get('PROCESSOR_ARCHITEW6432') is not None
         
         if not win64:
-            print("ERROR: This utility requires a 64-bit Windows operating system.")
-            print("Press Ctrl + C to exit ...")
-            if KeyboardInterrupt:
-                raise SystemExit(1)
+            _fwait("This utility requires a 64-bit Windows operating system")
             
         if winver.major < 10:
             sysroot = os.path.join(os.environ.get('SystemRoot', 'C:\\Windows'))
             ucrt = os.path.join(sysroot, 'ucrtbase.dll')
 
             if not os.path.exists(ucrt):
-                print(
-                    "ERROR: Universal C Runtime extension not found.\n"
-                    "Please install update KB2999226 before continuing."
-                )
-                print("Press Ctrl + C to exit ...")
-                if KeyboardInterrupt:
-                    raise SystemExit(1)
-                
+                _fwait("Universal C Runtime extension not found.\n"
+                    "Please install update KB2999226 before continuing.")
+    
     elif system1 == 'darwin':
-        machine = platform.machine()
         mac64 = '64' in machine or machine == 'x86_64' or machine == 'arm64'
     
         if not mac64:
-            print("ERROR: This utility requires a 64-bit macOS operating system.")
-            print("Press Ctrl + C to exit ...")
-            if KeyboardInterrupt:
-                raise SystemExit(1)
+            _fwait("This utility requires a 64-bit macOS operating system.")
     
         try:
             macver = platform.mac_ver()[0]
@@ -84,22 +77,15 @@ def compa_check():
                 macparts.append(0)
 
             if macparts[0] < 10 or (macparts[0] == 10 and macparts[1] < 9):
-                print("ERROR: This utility requires macOS X 10.9 (Mavericks) or newer.")
-                print("Press Ctrl + C to exit ...")
-                if KeyboardInterrupt:
-                    raise SystemExit(1)
+                _fwait("This utility requires macOS X 10.9 (Mavericks) or newer.")
         except (ValueError, IndexError):
             pass
 
     elif system1.startswith('linux'):
-        machine = platform.machine()
         linux64 = '64' in machine or machine == 'amd64'
 
         if not linux64:
-            print("ERROR: This utility can only execute on a 64-bit Linux distribution.")
-            print("Press Ctrl + C to exit ...")
-            if KeyboardInterrupt:
-                raise SystemExit(1)
+            _fwait("This utility can only execute on a 64-bit Linux distribution.")
 
         try:
             kernelver = platform.release().split('-')[0]
@@ -109,10 +95,7 @@ def compa_check():
                 kernelparts.append(0)
 
             if tuple(kernelparts) < LINUX_MIN_VER:
-                print("ERROR: Execution needs Linux Kernel 2.6.13 or newer.")
-                print("Press Ctrl + C to exit ...")
-                if KeyboardInterrupt:
-                    raise SystemExit(1)
+                _fwait("Execution needs Linux Kernel 2.6.13 or newer.")
         except (ValueError, IndexError):
             pass
 
@@ -145,14 +128,14 @@ if ver_file.exists() and main_eng.exists():
             
             for idx, line in enumerate(lines):
                 if line.startswith("__version__ =") or line.startswith("__version__="):
-                    lines[idx] = f'__version__ = "{current_ver}"'
+                    lines[idx] = '__version__ = "{}"'.format(current_ver)
                     break
             else:
-                lines.insert(3, f'__version__ = "{current_ver}"')
+                lines.insert(3, '__version__ = "{}"'.format(current_ver))
 
             main_eng.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-        expected_name = f"sys_info_{current_ver}{suffix}"
+        expected_name = "sys_info_{}{}".format(current_ver, suffix)
 
         if root_dir.name != expected_name:
             new_name = root_dir.parent / expected_name
@@ -177,9 +160,8 @@ if __name__ == "__main__":
     multiprocessing.freeze_support()
 
     if "--skip-checks" in sys.argv[1:]:
-        from src.internal.debug._debug_logger import r_logger
-        
         if "--debug" in sys.argv[1:]:
+            from src.internal.debug._debug_logger import r_logger
             r_logger.warning("[!] WARNING: Compatibility checks bypassed.")
 
         print("[!] WARNING: Compatibility checks bypassed.", flush=True)
