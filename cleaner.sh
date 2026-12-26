@@ -66,18 +66,18 @@ if [ "$MODE" != "logs" ]; then
             echo "Standard deletion failed partially, attempting fallback ..."
 
             python3 -c "
-import pathlib, shutil
-for target in ('src', 'config'):
-    base = pathlib.Path(target)
-    if base.is_dir():
-        for p in base.rglob('__pycache__'):
-            if p.is_dir():
-                try:
-                    shutil.rmtree(p, ignore_errors=True)
-                    print(f'Fallback removed: {p}')
-                except Exception as e:
-                    print(f'Fallback failed to remove {p}: {e}')
-"
+            import pathlib, shutil
+            for target in ('src', 'config'):
+                base = pathlib.Path(target)
+                if base.is_dir():
+                    for p in base.rglob('__pycache__'):
+                        if p.is_dir():
+                            try:
+                                shutil.rmtree(p, ignore_errors=True)
+                                print(f'Fallback removed: {p}')
+                            except Exception as e:
+                                print(f'Fallback failed to remove {p}: {e}')
+            "
         fi
 
         FINAL=$(find "${TARGETS[@]}" -type d -name "__pycache__" 2>/dev/null)
