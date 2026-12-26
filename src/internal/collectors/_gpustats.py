@@ -36,11 +36,11 @@ def _dxgi_adapter():
         return dxgi_adapters
 
     try:
-        _dxgi = ctypes.windll.dxgi
+        dxgi = ctypes.windll.dxgi
         IID_IDXGIFactory1 = GUID("{770aae78-f26f-4dba-a829-253c83d1b387}")
         factory = ctypes.c_void_p()
 
-        if _dxgi.CreateDXGIFactory1(ctypes.byref(IID_IDXGIFactory1), ctypes.byref(factory)) != 0:
+        if dxgi.CreateDXGIFactory1(ctypes.byref(IID_IDXGIFactory1), ctypes.byref(factory)) != 0:
             return dxgi_adapters
 
         try:
@@ -165,14 +165,14 @@ def _dxgi_vram_usage():
         _gpu_vram_list = []
 
         try:
-            _dxgi = ctypes.windll.dxgi
+            dxgi = ctypes.windll.dxgi
 
             IID_IDXGIFactory1 = GUID("{770aae78-f26f-4dba-a829-253c83d1b387}")
             IID_IDXGIAdapter3 = GUID("{645967a4-1392-4310-a798-8053ce3e93fd}")
 
             factory = ctypes.c_void_p()
 
-            if _dxgi.CreateDXGIFactory1(ctypes.byref(IID_IDXGIFactory1), ctypes.byref(factory)) != 0:
+            if dxgi.CreateDXGIFactory1(ctypes.byref(IID_IDXGIFactory1), ctypes.byref(factory)) != 0:
                 return _gpu_vram_list
 
             adapter_idx = 0
