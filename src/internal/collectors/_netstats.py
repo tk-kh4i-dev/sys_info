@@ -48,19 +48,19 @@ def _ping():
             ip_cmd = ["ping"]
         elif ipv6:
             ip_cmd = ["ping", "-6"]
-        cmd = ip_cmd + ["-n", "1", "-w", "1000", target_host]
+        cmd = ip_cmd + ["-n", "1", "-w", "850", target_host]
     elif system == 'Darwin':
         if ipv4:
             ip_mac = "ping"
         elif ipv6:
             ip_mac = "ping6"
-        cmd = [ip_mac, "-c", "1", "-W", "1000", target_host]
+        cmd = [ip_mac, "-c", "1", "-W", "850", target_host]
     elif system == 'Linux':
         if ipv4:
             ip_linux = "ping"
         elif ipv6:
             ip_linux = "ping6"
-        cmd = [ip_linux, "-c", "1", "-W", "1", target_host]
+        cmd = [ip_linux, "-c", "1", "-W", "0.85", target_host]
     else:
         return NETOFF
     

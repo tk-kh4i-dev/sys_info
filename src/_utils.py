@@ -1,5 +1,5 @@
 # Copyright (c) 2025-2026 tk-kh4i-dev.
-# Get VRAM, and recently macOS dicts to identify System Model.
+# Get GPU helper classes, and recently macOS dicts.
 
 import ctypes
 import platform
@@ -22,9 +22,10 @@ class GUID(ctypes.Structure):
 
         def __init__(self, guid_str=None):
             super().__init__()
-            u = uuid.UUID(guid_str)
 
             if guid_str:
+                u = uuid.UUID(guid_str)
+                
                 self._Data1 = u.time_low
                 self._Data2 = u.time_mid
                 self._Data3 = u.time_hi_version
@@ -91,7 +92,7 @@ versions = {
     "27": "Golden Gate"
 }
 
-# Mapping table for Apple Mac model names based on identifiers. Do not modify.
+# Mapping table for Apple Mac model names based on identifiers. Do not modify. *** Experimental *** Do not assume the list is perfect.
 mac_models = {
     # MacBook (Intel) (12-inch)
     "MacBook8,1": "Apple MacBook (Retina, 12-inch, Early 2015)",
@@ -269,5 +270,6 @@ mac_models = {
     "Mac18,1": "Apple MacBook Pro (14-inch, Nov 2026)",
     "Mac18,2": "Apple iMac (24-inch, 2026, Two ports)",
     "Mac18,3": "Apple iMac (24-inch, 2026, Four ports)",
+    "Mac18,4": "Apple iMac (24-inch, 2026, Four ports)",
     "Mac18,5": "Apple Mac mini (2026)"
 }

@@ -1,4 +1,5 @@
-# Copyright (c) 2025-2026 tk-kh4i-dev. All rights reserved.
+# Copyright (c) 2025-2026 tk-kh4i-dev.
+## Bootstrapper -- DO NOT MODIFY
 
 """
 To use, execute `python run.py` or `python3 run.py` in a terminal.
@@ -15,7 +16,7 @@ LINUX_MIN_VER = (2, 6, 13)
 if getattr(sys, 'frozen', False):
     sys.path.insert(0, os.path.dirname(sys.executable))
 
-def _fwait(err_msg: str):
+def _fwait(err_msg):
     print("ERROR: {}".format(err_msg))
 
     print("Press Ctrl+C to exit ...")
