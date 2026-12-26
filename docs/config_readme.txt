@@ -1,2 +1,2 @@
 NOTE: The configurations in `config/config.py` only apply for `src/internal/collectors/_netstats.py, _ramspecs.py` and `src/main.py`. 
-      The "FACTOR" toggle only applies to network configuration, do not use that anywhere else.
+      The "FACTOR" toggle only applies to network configuration, do not use that anywhere else. 
