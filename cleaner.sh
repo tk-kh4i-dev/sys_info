@@ -125,12 +125,12 @@ if [ -d "$LOG_DIR" ]; then
         echo "Standard deletion failed partially for \"$LOG_DIR\", attempting fallback ..."
 
         python3 -c "
-import shutil
-try:
-    shutil.rmtree('$LOG_DIR', ignore_errors=True)
-except Exception as e:
-    print(f'Fallback failed to remove $LOG_DIR: {e}')
-"
+        import shutil
+        try:
+            shutil.rmtree('$LOG_DIR', ignore_errors=True)
+        except Exception as e:
+            print(f'Fallback failed to remove $LOG_DIR: {e}')
+        "
         if [ -d "$LOG_DIR" ]; then
             echo "[ERROR] Could not delete \"$LOG_DIR\". Please check for any processes utilizing logs."
             LOG_ERR=1
