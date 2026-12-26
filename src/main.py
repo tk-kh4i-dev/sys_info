@@ -34,8 +34,7 @@ from src.internal.debug._debug_logger import r_logger
 from src.internal.collectors._cpustats import CPU_NAME, _cpu_clock # active cpu clock
 from src.internal.collectors._gpustats import GPU_LIST, gexposed, start_gmonitor # retrieve system's GPU info such as name and resource usage
 import src.internal.collectors._ramspecs as _ramspecs # list ram modules and their specs
-import src.internal.collectors._netstats as _netst # network stats worker
-from src.internal.collectors._netstats import start_net_monitor
+from src.internal.collectors._netstats import nexposed, start_net_monitor # network stats worker
 from src.internal.collectors._os_info import os_inf, PC_MODEL # display system OS information
 
 __version__ = "2.22.0"
@@ -222,7 +221,7 @@ def main_UI():
     # Network Info
     print("├" + "─" * UI_WIDTH + "┤")
 
-    public_ip, private_ip, dload_str, uload_str, ping_info = _netst.exposed()
+    public_ip, private_ip, dload_str, uload_str, ping_info = nexposed()
     
     display_pub_ip = "Hidden" if HIDE_IP == True else public_ip
     display_priv_ip = "Hidden" if HIDE_IP == True else private_ip

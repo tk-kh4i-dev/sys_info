@@ -168,7 +168,7 @@ def start_net_monitor():
     t = threading.Thread(target=_worker, name="netdae_1", daemon=True)
     t.start()
 
-def exposed():
+def nexposed():
     with _lock:
         return (
             _DATA["publ_ip"], 
