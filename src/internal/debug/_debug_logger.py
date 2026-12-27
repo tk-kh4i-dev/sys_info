@@ -8,7 +8,7 @@
 
 import logging
 from logging.handlers import RotatingFileHandler
-import pathlib
+import os
 import sys
 
 from config.config import MAXBYTES, BACKUPCOUNT
@@ -35,7 +35,7 @@ def handle_exceptions(exc_type, exc_value, exc_trcebck):
         exc_info=(exc_type, exc_value, exc_trcebck)
     )
 
-def ini_log(level: str = "INFO"):
+def ini_log(level = "INFO"): # type: (str) -> str
     base_lvl = LEVELS.get(str(level).upper(), logging.INFO)
 
     f_format = logging.Formatter(
@@ -48,14 +48,19 @@ def ini_log(level: str = "INFO"):
     # )
 
     if getattr(sys, 'frozen', False):
-        base_dir = pathlib.Path(sys.executable).parent
+        base_dir = os.path.dirname(sys.executable)
     else:
-        base_dir = pathlib.Path(__file__).parent.parent.parent.parent
+        base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
     
-    log_dir = base_dir / "logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
+    log_dir = os.path.join(base_dir, "logs")
+    try:
+        os.makedirs(log_dir)
+    except OSError as e:
+        import errno
+        if e.errno != errno.EEXIST or not os.path.isdir(log_dir):
+            raise
 
-    log_file = str(log_dir / "app_debug.log")
+    log_file = str(os.path.join(log_dir, "app_debug.log"))
 
     f_handler = RotatingFileHandler(log_file, maxBytes=MAXBYTES, backupCount=BACKUPCOUNT)
     f_handler.setLevel(base_lvl)

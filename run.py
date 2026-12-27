@@ -1,9 +1,11 @@
-# Copyright (c) 2025-2026 tk-kh4i-dev.
+# Copyright (c) 2017-2020 tk-kh4i-dev.
 ## Bootstrapper -- DO NOT MODIFY
 
 """
 To use, execute `python run.py` or `python3 run.py` in a terminal.
 """
+
+from __future__ import print_function
 
 import os
 import sys
@@ -17,7 +19,7 @@ if getattr(sys, 'frozen', False):
     sys.path.insert(0, os.path.dirname(sys.executable))
 
 def _fwait(err_msg):
-    print("ERROR: {}".format(err_msg))
+    print("ERROR: {0}".format(err_msg))
 
     print("Press Ctrl+C to exit ...")
     sys.stdout.flush()
@@ -46,8 +48,9 @@ def compa_check():
 
     if system == 'nt':
         winver = sys.getwindowsversion()
+        winmajor, winminor = winver[0], winver[1]
 
-        if winver.major < 6 or (winver.major == 6 and winver.minor < 1):
+        if winmajor < 6 or (winmajor == 6 and winminor < 1):
             _fwait("OSes older than Windows 7 SP1 or Windows Server 2008 R2 is not supported.")
 
         win64 = os.environ.get('PROCESSOR_ARCHITECTURE', '').endswith('64') or \
@@ -56,7 +59,7 @@ def compa_check():
         if not win64:
             _fwait("This utility requires a 64-bit Windows operating system")
             
-        if winver.major < 10:
+        if winmajor < 10:
             sysroot = os.path.join(os.environ.get('SystemRoot', 'C:\\Windows'))
             ucrt = os.path.join(sysroot, 'ucrtbase.dll')
 
@@ -102,53 +105,58 @@ def compa_check():
 
 compa_check()
 
-import pathlib # if compa_check() succeeds, import pathlib 
 import multiprocessing
 import time
 
 # --- version, suffix checking ------------------------------------------------------------- #
-root_dir = pathlib.Path(__file__).parent.resolve()
-src_dir = root_dir / "src"
+root_dir = os.path.abspath(os.path.dirname(__file__))
+src_dir = os.path.join(root_dir, "src")
+
 sys.path.insert(0, str(root_dir))
 
-ver_file = root_dir / "VERSION"
-main_eng = src_dir / "main.py"
+ver_file = os.path.join(root_dir, "VERSION")
+main_eng = os.path.join(src_dir, "main.py")
 
-if ver_file.exists() and main_eng.exists():
+if os.path.exists(ver_file) and os.path.exists(main_eng):
     try:
-        ver_extract = [
-            line.strip() for line in ver_file.read_text(encoding="utf-8").splitlines()
-            if line.strip() and not line.strip().startswith("#")
-        ]
+        with open(ver_file, "r", encoding="utf-8") as f:
+            ver_extract = [
+                line.strip() for line in f.read().splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+
         current_ver = ver_extract[0] if len(ver_extract) > 0 else ""
         suffix = ver_extract[1] if len(ver_extract) > 1 else ""
 
         if current_ver:
-            maincontent = main_eng.read_text(encoding="utf-8")
-            lines = maincontent.splitlines()
+            with open(main_eng, "r", encoding="utf-8") as f:
+                lines = f.read().splitlines()
             
             for idx, line in enumerate(lines):
                 if line.startswith("__version__ =") or line.startswith("__version__="):
-                    lines[idx] = '__version__ = "{}"'.format(current_ver)
+                    lines[idx] = '__version__ = "{0}"'.format(current_ver)
                     break
             else:
-                lines.insert(3, '__version__ = "{}"'.format(current_ver))
+                lines.insert(3, '__version__ = "{0}"'.format(current_ver))
 
-            main_eng.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            with open(main_eng, "w", encoding="utf-8") as f:
+                f.write("\n".join(lines) + "\n")
 
-        expected_name = "sys_info_{}{}".format(current_ver, suffix)
+        expected_name = "sys_info_{0}{1}".format(current_ver, suffix)
 
-        if root_dir.name != expected_name:
-            new_name = root_dir.parent / expected_name
-            print("Detected change in VERSION. Updating ...", flush=True)
+        if os.path.basename(root_dir) != expected_name:
+            new_name = os.path.join(os.path.dirname(root_dir), expected_name)
 
-            # if current name doesnt match expected_name, change the name and restart the process
-            if not new_name.exists():
-                root_dir.rename(new_name)
+            print("Detected change in VERSION. Updating ...")
+            sys.stdout.flush()
+
+            # if current name doesnt match expected_name, change the name and exit the process
+            if not os.path.exists(new_name):
+                os.rename(root_dir, new_name)
                 os.chdir(new_name)
-                root_dir = new_name.resolve()
-                src_dir = root_dir / "src"
-                sys.path[0] = str(src_dir)
+                root_dir = os.path.realpath(new_name)
+                src_dir = os.path.join(root_dir, "src")
+                sys.path[0] = str(root_dir)
                 input("Version updated. Press any key to close ...")
                 sys.exit(0)
     except Exception as e:
@@ -165,7 +173,8 @@ if __name__ == "__main__":
             from src.internal.debug._debug_logger import r_logger
             r_logger.warning("[!] WARNING: Compatibility checks bypassed.")
 
-        print("[!] WARNING: Compatibility checks bypassed.", flush=True)
+        print("[!] WARNING: Compatibility checks bypassed.")
+        sys.stdout.flush()
         time.sleep(0.4)
     
     from src.main import main # import our function that does the loop from main.py
