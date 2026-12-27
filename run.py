@@ -1,8 +1,8 @@
-# Copyright (c) 2017-2020 tk-kh4i-dev.
+# Copyright (c) 2025-2026 tk-kh4i-dev.
 ## Bootstrapper -- DO NOT MODIFY
 
 """
-To use, execute `python run.py` or `python3 run.py` in a terminal.
+To use, execute `python run.py` or `python3 run.py` in a terminal. If you found a `run.cmd`, use it instead.
 """
 
 from __future__ import print_function
@@ -18,7 +18,7 @@ LINUX_MIN_VER = (2, 6, 13)
 if getattr(sys, 'frozen', False):
     sys.path.insert(0, os.path.dirname(sys.executable))
 
-# i landed on this, this will be final. 3am debugging fucked my sleep schedule up so bad
+# i landed on this, this will be final. NO MORE threading. 3am debugging fucked my sleep schedule up so bad
 def _fwait(err_msg):
     print("ERROR: {0}".format(err_msg))
 
