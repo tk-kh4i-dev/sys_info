@@ -18,6 +18,7 @@ LINUX_MIN_VER = (2, 6, 13)
 if getattr(sys, 'frozen', False):
     sys.path.insert(0, os.path.dirname(sys.executable))
 
+# i landed on this, this will be final. 3am debugging fucked my sleep schedule up so bad
 def _fwait(err_msg):
     print("ERROR: {0}".format(err_msg))
 
