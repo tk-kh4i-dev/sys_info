@@ -3,7 +3,7 @@
 
 # ---- START OF CONFIG ---- #
 
-UKNOWN_ERR = "Unknown (Error(s) have occured)"
+UKNOWN_ERR = "Unknown (Error(s) have occurred)"
 
 # --- src/main.py --- #
 UI_LENGTH = 20
